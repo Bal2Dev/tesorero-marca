@@ -22,8 +22,9 @@ export default function MembersPage() {
 
   const fetchMembers = () => {
     setLoading(true);
+    const membersQuery = '/api/members?limit=1000';
     Promise.all([
-      fetch('/api/members?limit=1000').then(r => r.json()),
+      fetch(membersQuery).then(r => r.json()),
       fetch('/api/reports/overdue-consecutive?threshold=4').then(r => r.json())
     ]).then(([membersJson, overdueJson]) => {
       setMembers(membersJson.data || []);
@@ -117,7 +118,6 @@ export default function MembersPage() {
           </Table>
         )}
       </Card>
-      
       <MemberFormModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onSuccess={fetchMembers} member={editingMember} />
       <ConfirmDialog isOpen={isConfirmOpen} title="Eliminar Miembro" message="¿Estás seguro que deseas eliminar este miembro? Esta acción no se puede deshacer." onConfirm={confirmDelete} onCancel={() => setIsConfirmOpen(false)} isLoading={isDeleting} />
     </div>

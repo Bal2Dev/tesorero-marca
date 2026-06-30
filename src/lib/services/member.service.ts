@@ -38,6 +38,8 @@ export class MemberService {
       const joinYear = member.joinDate.getUTCFullYear();
       const joinMonth = member.joinDate.getUTCMonth() + 1;
       
+      const paidPeriods = new Set(member.payments.map((p: { year: number, month: number }) => `${p.year}-${String(p.month).padStart(2, '0')}`));
+      const annualPaidYears = new Set(member.payments.filter((p: any) => p.month === 0).map((p: any) => p.year));
       const unpaidPeriods = [];
       
       let iterYear = joinYear;
@@ -45,7 +47,7 @@ export class MemberService {
       
       // Iterar desde el alta hasta el mes actual
       while (iterYear < currentYear || (iterYear === currentYear && iterMonth <= currentMonth)) {
-        const hasPaid = member.payments.some((p: { year: number, month: number }) => p.year === iterYear && p.month === iterMonth);
+        const hasPaid = annualPaidYears.has(iterYear) || paidPeriods.has(`${iterYear}-${String(iterMonth).padStart(2, '0')}`);
         
         if (!hasPaid) {
           unpaidPeriods.push(`${iterYear}-${String(iterMonth).padStart(2, '0')}`);

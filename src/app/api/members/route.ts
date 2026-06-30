@@ -7,8 +7,8 @@ export const GET = apiHandler(async (req: Request) => {
   const url = new URL(req.url);
   const page = parseInt(url.searchParams.get('page') || '1', 10);
   const limit = parseInt(url.searchParams.get('limit') || '10', 10);
-  
   const skip = (page - 1) * limit;
+
   const [data, total] = await Promise.all([
     prisma.member.findMany({ skip, take: limit, orderBy: { lastName: 'asc' } }),
     prisma.member.count()

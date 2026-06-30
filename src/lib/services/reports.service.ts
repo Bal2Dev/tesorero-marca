@@ -65,6 +65,9 @@ export async function getOverdueConsecutive(
     const paidSet = new Set(
       member.payments.map((p: any) => toKey(p.year, p.month))
     );
+    const annualPaidYears = new Set(
+      member.payments.filter((p: any) => p.month === 0).map((p: any) => p.year)
+    );
 
     // Último pago (más reciente)
     let lastPayment: string | null = null;
@@ -82,7 +85,7 @@ export async function getOverdueConsecutive(
 
     for (let i = 0; i < windowMonths; i++) {
       const key = toKey(y, m);
-      if (paidSet.has(key)) {
+      if (annualPaidYears.has(y) || paidSet.has(key)) {
         break; // Encontró un pago → la racha se corta
       }
       missingPeriods.unshift(key);

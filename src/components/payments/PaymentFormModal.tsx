@@ -18,6 +18,7 @@ export function PaymentFormModal({ isOpen, onClose, onSuccess, payment, members 
     endMonth: (new Date().getMonth() + 1).toString(),
     amount: '0',
     currency: 'ARS',
+    isAnnual: false,
     payDate: new Date().toISOString().split('T')[0],
     method: 'CASH',
     description: '',
@@ -30,10 +31,11 @@ export function PaymentFormModal({ isOpen, onClose, onSuccess, payment, members 
       setFormData({
         memberId: payment.memberId || '',
         year: payment.year?.toString() || new Date().getFullYear().toString(),
-        startMonth: payment.month?.toString() || (new Date().getMonth() + 1).toString(),
-        endMonth: payment.month?.toString() || (new Date().getMonth() + 1).toString(),
+        startMonth: payment.month === 0 ? '1' : payment.month?.toString() || (new Date().getMonth() + 1).toString(),
+        endMonth: payment.month === 0 ? '12' : payment.month?.toString() || (new Date().getMonth() + 1).toString(),
         amount: payment.amount?.toString() || '0',
         currency: payment.currency || 'ARS',
+        isAnnual: payment.month === 0,
         payDate: payment.payDate ? new Date(payment.payDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
         method: payment.method || 'CASH',
         description: payment.description || '',
@@ -46,6 +48,7 @@ export function PaymentFormModal({ isOpen, onClose, onSuccess, payment, members 
         endMonth: (new Date().getMonth() + 1).toString(),
         amount: '0',
         currency: 'ARS',
+        isAnnual: false,
         payDate: new Date().toISOString().split('T')[0],
         method: 'CASH',
         description: '',
@@ -73,23 +76,25 @@ export function PaymentFormModal({ isOpen, onClose, onSuccess, payment, members 
 
       const sMonth = parseInt(formData.startMonth, 10);
       const eMonth = parseInt(formData.endMonth, 10);
-      let monthsArr: number[] = [];
-      if (!payment && sMonth <= eMonth) {
-        for(let m = sMonth; m <= eMonth; m++) monthsArr.push(m);
-      } else {
-        monthsArr = [sMonth];
-      }
+      const monthsArr: number[] = formData.isAnnual
+        ? []
+        : (!payment && sMonth <= eMonth
+          ? Array.from({ length: eMonth - sMonth + 1 }, (_, idx) => sMonth + idx)
+          : [sMonth]);
 
-      const payload = {
+      const payload: any = {
         ...formData,
         year: parseInt(formData.year, 10),
-        months: monthsArr,
-        month: sMonth,
         amount: parseFloat(formData.amount),
         currency: formData.currency,
-        // MISC_INCOME no tiene memberId real; lo manejamos como null para ingresos varios
+        isAnnual: formData.isAnnual,
+        month: formData.isAnnual ? 0 : sMonth,
         memberId: formData.memberId === 'MISC_INCOME' ? null : formData.memberId,
       };
+
+      if (!formData.isAnnual && !payment) {
+        payload.months = monthsArr;
+      }
 
       const res = await fetch(url, {
         method,
@@ -142,6 +147,23 @@ export function PaymentFormModal({ isOpen, onClose, onSuccess, payment, members 
             </select>
           </div>
 
+          <div className="flex items-center gap-3">
+            <input
+              id="isAnnual"
+              type="checkbox"
+              checked={formData.isAnnual}
+              onChange={e => setFormData({ ...formData, isAnnual: e.target.checked })}
+              className="h-4 w-4 rounded border-blue-pastel text-blue-accent focus:ring-blue-accent"
+            />
+            <label htmlFor="isAnnual" className="text-sm font-medium text-foreground">
+              Pago anual (cubre todo el año)
+            </label>
+          </div>
+
+          {formData.isAnnual && (
+            <p className="text-sm text-foreground/70">El pago anual se registra como un solo importe y cubre todos los meses del año seleccionado.</p>
+          )}
+
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-foreground mb-1">Año</label>
@@ -153,8 +175,9 @@ export function PaymentFormModal({ isOpen, onClose, onSuccess, payment, members 
                 onChange={e => setFormData({...formData, year: e.target.value})}
               />
             </div>
-            {!payment ? (
-              <div className="flex gap-2">
+
+            {!formData.isAnnual && (
+              <div className="flex gap-2 w-full">
                 <div className="w-1/2">
                   <label className="block text-sm font-medium text-foreground mb-1">Del Mes</label>
                   <select 
@@ -182,20 +205,10 @@ export function PaymentFormModal({ isOpen, onClose, onSuccess, payment, members 
                   </select>
                 </div>
               </div>
-            ) : (
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1">Mes</label>
-                <select 
-                  required
-                  className="w-full border border-blue-pastel bg-white px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-accent"
-                  value={formData.startMonth} 
-                  onChange={e => setFormData({...formData, startMonth: e.target.value})}
-                >
-                  {Array.from({length: 12}, (_, i) => i + 1).map(m => (
-                    <option key={m} value={m}>{m}</option>
-                  ))}
-                </select>
-              </div>
+            )}
+
+            {formData.isAnnual && (
+              <div className="w-full" />
             )}
           </div>
 

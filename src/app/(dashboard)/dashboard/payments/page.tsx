@@ -47,6 +47,8 @@ export default function PaymentsPage() {
       if (filterYear) query.append('year', filterYear);
       if (filterMonth) query.append('month', filterMonth);
 
+      // request a large limit so the UI shows all results (can be paginated later)
+      query.append('limit', '10000');
       const res = await fetch(`/api/payments?${query.toString()}`);
       const json = await res.json();
       setPayments(json.data || []);
@@ -172,7 +174,7 @@ export default function PaymentsPage() {
                   <Td>{new Date(payment.payDate).toLocaleDateString('es-AR')}</Td>
                   <Td className="font-medium">{payment.member ? `${payment.member.lastName}, ${payment.member.firstName}` : 'Ingresos Varios'}</Td>
                   <Td className="text-green-600 font-bold">{payment.currency === 'USD' ? formatUSD(payment.amount) : formatARS(payment.amount)}</Td>
-                  <Td>{payment.month}/{payment.year}</Td>
+                  <Td>{payment.month === 0 ? `Anual ${payment.year}` : `${payment.month}/${payment.year}`}</Td>
                   <Td>{payment.method}</Td>
                   <Td>
                     <div className="flex justify-start gap-2">
